@@ -1,0 +1,166 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Local Apology Dashboard</title>
+    <style>
+        body {
+            margin: 0;
+            font-family: Arial, sans-serif;
+            background: linear-gradient(135deg, #1a0f1f, #5c2243);
+            color: #fff;
+            padding: 24px;
+        }
+
+        .wrap {
+            max-width: 1000px;
+            margin: 0 auto;
+        }
+
+        h1 {
+            margin-bottom: 20px;
+        }
+
+        .cards {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
+            gap: 16px;
+            margin-bottom: 24px;
+        }
+
+        .card, .table-wrap {
+            background: rgba(255, 255, 255, 0.1);
+            border-radius: 18px;
+            padding: 18px;
+        }
+
+        .label {
+            font-size: 12px;
+            opacity: 0.8;
+            text-transform: uppercase;
+        }
+
+        .value {
+            font-size: 30px;
+            font-weight: bold;
+            margin-top: 8px;
+        }
+
+        table {
+            width: 100%;
+            border-collapse: collapse;
+        }
+
+        th, td {
+            text-align: left;
+            padding: 12px 10px;
+            border-bottom: 1px solid rgba(255, 255, 255, 0.1);
+            font-size: 14px;
+        }
+
+        button {
+            padding: 10px 16px;
+            border: 0;
+            border-radius: 999px;
+            background: #ff5d95;
+            color: #fff;
+            font-weight: bold;
+            cursor: pointer;
+            margin-bottom: 16px;
+        }
+    </style>
+</head>
+<body>
+    <div class="wrap">
+        <h1>Local Dashboard</h1>
+        <button id="refreshBtn" type="button">Refresh</button>
+        <div class="cards">
+            <div class="card">
+                <div class="label">Visitors</div>
+                <div class="value" id="visitors">0</div>
+            </div>
+            <div class="card">
+                <div class="label">Yes Clicked</div>
+                <div class="value" id="yesCount">0</div>
+            </div>
+            <div class="card">
+                <div class="label">No Attempts</div>
+                <div class="value" id="noAttempts">0</div>
+            </div>
+            <div class="card">
+                <div class="label">Avg Time</div>
+                <div class="value" id="avgTime">0s</div>
+            </div>
+        </div>
+        <div class="table-wrap">
+            <table>
+                <thead>
+                    <tr>
+                        <th>Session</th>
+                        <th>No Attempts</th>
+                        <th>Yes</th>
+                        <th>Device</th>
+                        <th>Browser</th>
+                        <th>Visit Time</th>
+                        <th>Updated</th>
+                    </tr>
+                </thead>
+                <tbody id="rows"></tbody>
+            </table>
+        </div>
+    </div>
+
+    <script>
+        const sessionKey = "apology-tracker-local";
+
+        function readSessions() {
+            try {
+                return JSON.parse(localStorage.getItem(sessionKey) || "[]");
+            } catch {
+                return [];
+            }
+        }
+
+        function formatDuration(ms) {
+            const seconds = Math.floor((ms || 0) / 1000);
+            const mins = Math.floor(seconds / 60);
+            const secs = seconds % 60;
+            return mins > 0 ? `${mins}m ${secs}s` : `${secs}s`;
+        }
+
+        function render() {
+            const sessions = readSessions();
+            document.getElementById("visitors").textContent = sessions.length;
+            document.getElementById("yesCount").textContent = sessions.filter((item) => item.yesClicked).length;
+            document.getElementById("noAttempts").textContent = sessions.reduce((sum, item) => sum + (item.noClicks || 0), 0);
+
+            const totalTime = sessions.reduce((sum, item) => sum + (item.totalTimeMs || 0), 0);
+            document.getElementById("avgTime").textContent = sessions.length ? formatDuration(totalTime / sessions.length) : "0s";
+
+            const rows = document.getElementById("rows");
+            rows.innerHTML = "";
+
+            sessions
+                .slice()
+                .sort((a, b) => new Date(b.updatedAt || 0) - new Date(a.updatedAt || 0))
+                .forEach((item) => {
+                    const tr = document.createElement("tr");
+                    tr.innerHTML = `
+                        <td>${item.sessionId}</td>
+                        <td>${item.noClicks || 0}</td>
+                        <td>${item.yesClicked ? "Yes" : "No"}</td>
+                        <td>${item.device || "-"}</td>
+                        <td>${item.browser || "-"}</td>
+                        <td>${item.visitTime || "0s"}</td>
+                        <td>${item.updatedAt || "-"}</td>
+                    `;
+                    rows.appendChild(tr);
+                });
+        }
+
+        document.getElementById("refreshBtn").addEventListener("click", render);
+        render();
+    </script>
+</body>
+</html>
